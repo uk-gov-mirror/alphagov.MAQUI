@@ -2,6 +2,24 @@ from datetime import datetime, timedelta
 
 from globalVariables import *
 
+def parseDateTime(s):
+    """
+    Wrapper of datetime.strptime() that treats microseconds as optional.
+
+    Parameters
+    ----------
+    s : string
+        A datetime matching either "%Y-%m-%dT%H:%M:%S.%fZ" or
+        "%Y-%m-%dT%H:%M:%SZ".
+    """
+    try:
+        out = datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%fZ")
+    except ValueError:
+        out = datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ")
+
+    return out
+
+
 def isNumber(s):
     try:
         float(s)
@@ -85,7 +103,7 @@ def updateSimpleSPOutput(panelID, ForSID):
 
                 # store trueStart for before and after
                 matchedEvent = inputEventSequences[ID][index]
-                matchedEventTime = datetime.strptime(matchedEvent[0], "%Y-%m-%dT%H:%M:%SZ")
+                matchedEventTime = parseDateTime(matchedEvent[0])
                 trueStartForBeforeSeq[ID] = FandS[panelIDOfInputSeq][ForSIDOfInputSeq]["trueStart"][outputTypeOfInputSeq][ID]
                 trueStartForAfterSeq[ID] = matchedEventTime
 
@@ -234,13 +252,13 @@ def updatePatternSPOutput(panelID, ForSID):
 
                 # store trueStart for before and after
                 endEventInMatchedPattern = inputEventSequences[ID][matchedPatternEndIndex]
-                timeOfEndEventInMatchedPattern = datetime.strptime(endEventInMatchedPattern[0], "%Y-%m-%dT%H:%M:%SZ")
+                timeOfEndEventInMatchedPattern = parseDateTime(endEventInMatchedPattern[0])
                 trueStartForBeforeSeq[ID] = FandS[panelIDOfInputSeq][ForSIDOfInputSeq]["trueStart"][outputTypeOfInputSeq][ID]
                 trueStartForAfterSeq[ID] = timeOfEndEventInMatchedPattern
 
                 # store trueEnd for before and after
                 startEventInMatchedPattern = inputEventSequences[ID][matchedPatternStartIndex]
-                timeOfStartEventInMatchedPattern = datetime.strptime(startEventInMatchedPattern[0], "%Y-%m-%dT%H:%M:%SZ")
+                timeOfStartEventInMatchedPattern = parseDateTime(startEventInMatchedPattern[0])
                 trueEndForBeforeSeq[ID] = timeOfStartEventInMatchedPattern
                 trueEndForAfterSeq[ID] = FandS[panelIDOfInputSeq][ForSIDOfInputSeq]["trueEnd"][outputTypeOfInputSeq][ID]
 
@@ -669,7 +687,7 @@ def getStartingSeqWithoutFilters(panelID, ForSID, outputType, IDListSatisfiedEve
                     startIndex = None
                     endIndex = index
                     startTime = None
-                    endTime = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    endTime = parseDateTime(event[0])
 
                     if not isLastPreviousSPPattern:
                         startIndex = indexOfEventMatchingLastPreviousSPoint + 1
@@ -684,7 +702,7 @@ def getStartingSeqWithoutFilters(panelID, ForSID, outputType, IDListSatisfiedEve
 
                 # handle after
                 if inputSPointAttributeValue in currentValueSetOfSelectedAttr and outputType == "after":
-                    timeOfEventMatchingInputSPoint = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    timeOfEventMatchingInputSPoint = parseDateTime(event[0])
                     timeOfLastEvent = inputTrueEndByID[ID]
                     startingEventSequencesByID[ID] = inputEventSequences[ID][index + 1:len(inputEventSequences[ID])]
                     trueStartByID[ID] = timeOfEventMatchingInputSPoint
@@ -728,12 +746,12 @@ def getStartingSeqWithoutFilters(panelID, ForSID, outputType, IDListSatisfiedEve
                 # if is match with first matcher
                 if currentEventMatchesEventMatcher and startIndexOfEventMatchingInputSPoint == None:
                     startIndexOfEventMatchingInputSPoint = index
-                    startTimeOfEventMatchingInputSPoint = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    startTimeOfEventMatchingInputSPoint = parseDateTime(event[0])
 
                 # if matched with last matcher (match the whole pattern)
                 if indexOfCurrentEventMatcher == len(orderedAVPairsForEachMatcher):
                     endIndexOfEventMatchingInputSPoint = index
-                    endTimeOfEventMatchingInputSPoint = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    endTimeOfEventMatchingInputSPoint = parseDateTime(event[0])
                     currentSequenceSatisfiesInputSPoint = True
 
                 # handle before
@@ -790,7 +808,7 @@ def getStartingSeqWithoutFilters(panelID, ForSID, outputType, IDListSatisfiedEve
 
                 # satisfies all previous splitting point
                 if currentIndexOfSPointsBeforeInput == len(allSPointsBeforeInputSPoint):
-                    timeOfEventMatchingLastPreviouSPoint = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    timeOfEventMatchingLastPreviouSPoint = parseDateTime(event[0])
                     indexOfEventMatchingLastPreviousSPoint = index
                     currentSequenceSatisfiesAllPreviousS = True
 
@@ -827,12 +845,12 @@ def getStartingSeqWithoutFilters(panelID, ForSID, outputType, IDListSatisfiedEve
                 # if is matched with first matcher
                 if currentEventMatchesEventMatcher and startIndexOfEventMatchingLastPreviousSPoint == None:
                     startIndexOfEventMatchingLastPreviousSPoint = index
-                    startTimeOfEventMatchingLastPreviousSPoint = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    startTimeOfEventMatchingLastPreviousSPoint = parseDateTime(event[0])
 
                 # if matched with last matcher (matched the pattern)
                 if indexOfCurrentEventMatcher == len(orderedAVPairsForEachMatcher):
                     endIndexOfEventMatchingLastPreviousSPoint = index
-                    endTimeOfEventMatchingLastPreviousSPoint = datetime.strptime(event[0], "%Y-%m-%dT%H:%M:%SZ")
+                    endTimeOfEventMatchingLastPreviousSPoint = parseDateTime(event[0])
                     currentIndexOfSPointsBeforeInput += 1
                     indexOfCurrentEventMatcher = 0
 
