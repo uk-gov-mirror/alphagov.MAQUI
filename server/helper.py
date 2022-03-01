@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from dateutil.parser import isoparse
 
 from globalVariables import *
 
@@ -12,12 +13,7 @@ def parseDateTime(s):
         A datetime matching either "%Y-%m-%dT%H:%M:%S.%fZ" or
         "%Y-%m-%dT%H:%M:%SZ".
     """
-    try:
-        out = datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%fZ")
-    except ValueError:
-        out = datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ")
-
-    return out
+    return isoparse(s)
 
 
 def isNumber(s):
