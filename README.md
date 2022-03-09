@@ -12,13 +12,61 @@ IEEE Transactions on Visualization and Computer Graphics ([IEEE VIS 2018](http:/
 
 [This video](https://youtu.be/17jqGbyWm2w) walks you through the basic funcationality of MAQUI. [This video](https://youtu.be/UhlBhDrejK0) demonstrates how MAQUI can be used for exploring the [Foursquare dataset](https://sites.google.com/site/yangdingqi/home/foursquare-dataset).
 
+## Data
+
+MAQUI needs your data to be in two specific files in the [data
+folder](https://github.com/terrancelaw/MAQUI/tree/master/data) folder, in a
+specific format.
+
+### Events
+
+`data/events.csv` is a file with one row per 'event'.  In GOV.UK analytics,
+'event' is unfortunately an overloaded term.  We recommed creating a dataset with
+one row per Google Analytics hit, where a hit can be one of two types, `PAGE` or
+`EVENT`.
+
+The `data/events.csv` file must be comma-delimited, have a header row, and the
+first three columns must be `ID,time,Activity`.  Data in the `time` column must
+be an ISO8601 datetime stamp of the form `%Y-%m-%DT%H:%M:%S.%fZ`. For example,
+`2022-03-02T06:11:23.004Z` and `2022-03-02T06:11:23Z` will both work, because
+subseconds are optional.  Data in the `ID` column must be a unique ID per
+user/session, so we recommend combining the `fullVisitorID` and `visitID`.  A
+line of SQL code to do this is be `CONCAT(fullVisitorId, "-", visitId) AS ID`.
+
+### Record Attributes
+
+`recordAttributes.csv` is a file with one row per 'session'.  The file exists to
+store attributes about each whole session (rather than about each hit in each
+session).  It must have at least one column, called `ID`, containing the unique
+set of values from the `ID` column of the file `data/events.csv`.  You can make
+any other columns to contain attributes about each session.
+
+If you only need to create the `ID` column, then run the script
+`make_recordAttributes.sh`.  It will find the unique set of `ID` values from the
+file `data/events.csv`, and write them into a new file called
+`data/recordAttributes.csv`.
+
+```sh
+bash make_recordAttributes.sh
+```
+
+MAQUI should work fine for data sets that contain up to 200,000 events, and a
+few hundred event different values of `Activity` and any other columns that you
+create.
+
 ## Running the System
 
-You need to install Python 3 (rather than Python 2), and [Flask](http://flask.pocoo.org) to run the system. Java is also needed as MAQUI uses [SPMF](http://www.philippe-fournier-viger.com/spmf/) for pattern mining. Chrome is recommended as the system was only tested with Chrome.
+You need to install Python 3 (rather than Python 2), and
+[Flask](http://flask.pocoo.org). Java is also needed in your system, because
+MAQUI uses a java library called
+[SPMF](http://www.philippe-fournier-viger.com/spmf/) for pattern mining. The
+Chrome browser is recommended, because the original developers only tested the
+software with Chrome.
 
-The following are the instructions and commands for running the system using a Mac:
+The following are the instructions and commands for running the system using a
+Mac:
 
-Clone the repository using Terminal.
+Clone the repository using a terminal.
 
 ```sh
 git clone https://github.com/alphagov/MAQUI.git
@@ -31,13 +79,17 @@ cd MAQUI
 ```
 
 Create a python virtual environment, activate it, and install Flask in it.
-There are different ways to do this.  For example, using `mkvenv`:
+There are different ways to do this.  For example:
 
 ```sh
-mkvenv
+python -m venv ~/.virtualenvs/MAQUI
+source activate ~/.virtualenvs/MAQUI/bin/activate
 pip install Flask
 ```
 
+Put data files called `events.csv` and `recordAttributes.csv` into the [data
+folder](https://github.com/terrancelaw/MAQUI/tree/master/data).  See the
+section above called "Data" for what form the data should take.
 
 Go to the [server](https://github.com/terrancelaw/MAQUI/tree/master/server) folder.
 
@@ -50,22 +102,6 @@ Start the Python server (you need Python 3 for the system to work properly).
 ```sh
 python server.py
 ```
-
-Visit http://localhost:5000/ using Chrome.
-
-## Exploring Your Own Data
-
-The [data folder](https://github.com/terrancelaw/MAQUI/tree/master/data) contains a smaller set of the [Foursquare dataset](https://sites.google.com/site/yangdingqi/home/foursquare-dataset). The following are the things you need to know while importing your own data into MAQUI.
-
-MAQUI assumes that each event has multiple attributes. Attributes associated with an event are called ***event attributes***. MAQUI further assumes each event sequence to have multiple attributes. These attributes associated with an event sequence are called ***record attributes***.
-
-For example, a patient (*male*, *38 years old*) may went through this sequence of events in his visit to an emergency department: *Arrival* -> *Triage Start* -> *Triage End* -> *Exit*. The event attribute for the first event is ***Event=Arrival***. The record attributes are ***Gender=Male***, and ***Age=38***.
-
-While each event only has one attribute in above example, MAQUI can handle event sequence data in which an event has multiple attributes. It also works for datasets that do not contain record attributes.
-
-Events and record attributes are stored respectively in [event.csv](https://github.com/terrancelaw/MAQUI/blob/master/data/events.csv) and [recordAttributes.csv](https://github.com/terrancelaw/MAQUI/blob/master/data/recordAttributes.csv) in the [data folder](https://github.com/terrancelaw/MAQUI/tree/master/data). For [event.csv](https://github.com/terrancelaw/MAQUI/blob/master/data/events.csv), the header should be in the format "ID,time,[a list of event attributes]". Time should be in the format "2015-05-01T00:43:28Z". For [recordAttributes.csv](https://github.com/terrancelaw/MAQUI/blob/master/data/recordAttributes.csv), the header should be "ID,[a list of record attributes]" *(if there are no record attributes, simply keep ID to be a unique list of IDs and omit the list of record attributes)*. The character "=" should not appear in any attribute values.
-
-The current prototype should work fine for data sets that contain 100,000 to 200,000 events and a few hundreds event types for an attribute. We are working on making MAQUI more scalable:)
 
 ## Acknowledgements
 
